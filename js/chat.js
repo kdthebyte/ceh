@@ -341,7 +341,7 @@
     if (RX.vapt.test(n)) return trackAnswer('vapt');
     if (RX.ceh.test(n)) return R(`<p>CEH is EC-Council's Certified Ethical Hacker exam: 125 multiple-choice questions on 20 modules, plus an optional hands-on CEH Practical. Follow the <a href="#/t/ceh">CEH path</a> line by line, then use the exam strategy lesson.</p>`, '#/l/k-exam', [go('#/l/welcome', 'Welcome & how CEH works'), go('#/t/ceh', 'CEH path map')]);
     if (RX.start.test(n)) return routesAnswer();
-    if (RX.interview.test(n) && !/\binterview(ing)? question/.test(n) && toks(n).length <= 3) return R(`<p>Practise with the chained mock interviews: each follow-up question grabs a point from the previous answer, just like real interviewers.</p><ul>${(A.mocks || []).map(mk => `<li><a href="#/mock/${mk.id}">${esc(mk.title)}</a></li>`).join('')}</ul>`, '#/mock', [go('#/l/k-tips', 'Interview tips that actually work'), go('#/l/k-pitch', 'Your career-switch story & CV')]);
+    if (RX.interview.test(n) && !/\binterview(ing)? question/.test(n) && toks(n).length <= 3) return R(`<p>Practise with the mock interviews: type or speak your answer, get it checked (what you covered, missed and got wrong) with the correct answer, and the next question follows from what you said. Use the free offline coach, or the AI interviewer with your own API key.</p><ul>${(A.mocks || []).map(mk => `<li><a href="#/mock/${mk.id}">${esc(mk.title)}</a></li>`).join('')}</ul>`, '#/mock', [go('#/l/k-tips', 'Interview tips that actually work'), go('#/l/k-pitch', 'Your career-switch story & CV')]);
     if ((m = n.match(RX.vs))) { const x = m[1] || m[3], y = m[2] || m[4]; if (x && y && x.length < 40 && y.length < 40) return vsAnswer(x, y, q); }
     /* A plain "what is X" (nothing extra asked) gets the glossary card; "how do I prevent X" goes on to general(). */
     const only = (g, s) => { const gt = toks(g[0] + ' ' + (g[3] || '')); return toks(s).every(t => gt.includes(t)); };
@@ -533,6 +533,7 @@ ${idx}`;
   };
 
   function openChat() {
+    Object.assign(cfg, { key: '' }, local.get(AIK, {}) || {}); if (!MODELS.some(x => x[0] === cfg.model)) cfg.model = MODELS[0][0];
     box.hidden = false; fab.setAttribute('aria-expanded', 'true'); document.body.classList.add('cb-open');
     sub(); drawChips();
     if (!greeted) { greeted = true; greet(); }

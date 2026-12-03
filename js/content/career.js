@@ -1,5 +1,5 @@
 ATLAS.section({
-  id: 'career', code: 'LINE 8', color: 'rose', title: 'Interview & career', short: 'Interview & career',
+  id: 'career', code: 'LINE 7', color: 'rose', title: 'Interview & career', short: 'Interview & career',
   blurb: 'How to pass the CEH exam, tell your career-switch story, and walk into SOC L1 and junior VAPT interviews ready.',
   lessons: [
   {

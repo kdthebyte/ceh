@@ -20,6 +20,7 @@
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((#\/[^)\s]*)\)/g, '<a href="$2">$1</a>')
     .replace(/\n/g, '<br>');
   const secOf = id => A.sections.find(s => s.id === id);
   const trackOf = id => { const l = A.lessons[id], s = l && secOf(l.section); return s ? s.track : 'ceh'; };
@@ -33,15 +34,14 @@
   Object.assign(window.ATLAS, { md, esc, slug, trackOf, orderOf });
 
   /* ---------- theme ---------- */
-  const setTheme = t => { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; };
-  try { setTheme(localStorage.getItem('ceh-atlas-theme')); } catch (e) {}
+  /* The cyber theme is dark by default; the button switches to a light version and back. */
+  const setTheme = t => { document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark'; const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'light' ? '#edf4f6' : '#050d14'; };
+  try { setTheme(localStorage.getItem('ceh-atlas-theme')); } catch (e) { setTheme('dark'); }
   $('#themeBtn').onclick = () => {
-    const dark = document.documentElement.dataset.theme
-      ? document.documentElement.dataset.theme === 'dark'
-      : matchMedia('(prefers-color-scheme: dark)').matches;
-    const next = dark ? 'light' : 'dark';
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     setTheme(next); try { localStorage.setItem('ceh-atlas-theme', next); } catch (e) {}
   };
+  document.querySelectorAll('.topnav a[data-icon]').forEach(a => a.insertAdjacentHTML('afterbegin', A.icon(a.dataset.icon)));
 
   /* ---------- progress ring ---------- */
   function ring() {
@@ -62,9 +62,12 @@
       <div class="side-sec c-${s.color}"><h4><i></i>${esc(s.short || s.title)}</h4>
       ${s.lessons.map(l => `<a href="#/l/${l.id}" class="${P.done[l.id] ? 'done' : ''} ${l.id === activeId ? 'on' : ''}"><span class="dot"></span>${esc(l.title)}${l.tag ? `<small>${esc(l.tag)}</small>` : ''}</a>`).join('')}
       </div>`).join('');
-    $('#sidebar').innerHTML = tabs + preHtml + html + `<div class="side-sec c-violet"><h4><i></i>Practice</h4>
+    $('#sidebar').innerHTML = tabs + preHtml + html + `<div class="side-sec c-violet"><h4><i></i>Practice & reference</h4>
       <a href="#/mock"><span class="dot"></span>Mock interviews</a>
+      <a href="#/tools"><span class="dot"></span>Tool tutorials</a>
       <a href="#/commands"><span class="dot"></span>Command library</a>
+      <a href="#/owasp"><span class="dot"></span>OWASP lists (current)</a>
+      <a href="#/news"><span class="dot"></span>News, events & trends</a>
       <a href="#/glossary"><span class="dot"></span>Glossary A-Z</a>
       <a href="#/tracks"><span class="dot"></span>Tracks & backup</a></div>`;
     $('#sidebar').querySelectorAll('[data-track]').forEach(b => b.onclick = () => { setTrack(b.dataset.track); sidebar(activeId, b.dataset.track); if (page === 'home') home(); });
@@ -113,23 +116,35 @@
     main.innerHTML = `<div class="fade">
     <section class="hero">
       <div>
-        <span class="eyebrow">Ethical hacking · SOC · VAPT · zero to job-ready</span>
+        <span class="eyebrow">Ethical hacking · SOC · VAPT · Cloud · AI</span>
         <h1>Learn security the way <span>a route map</span> teaches a city.</h1>
-        <p>Pick a route. The <b>CEH path</b> starts with how networks work and rides through all 20 CEH modules. The <b>SOC L1</b> and <b>Junior VAPT</b> routes train you for your first job. Every lesson is a station: plain English, real tools, pictures, quizzes.</p>
+        <p>Pick a route. The <b>CEH path</b> starts with how networks work and rides through all 20 CEH modules. <b>SOC L1</b>, <b>Junior VAPT</b>, <b>Cloud</b> and <b>AI security</b> train you for real jobs. Every lesson is a station: plain English, real tools, pictures, quizzes.</p>
         <div class="btn-row">
           <a class="btn" href="#/l/${cont}">${P.lastBy[t] ? 'Continue' : 'Start'}: ${esc(tr.tab)} →</a>
-          <a class="btn ghost" href="#/mock">Try a mock interview</a>
+          <a class="btn ghost" href="#/mock">${A.icon('mic')} Practise an interview</a>
         </div>
         <div class="stats"><div><b>${A.order.length}</b><span>stations</span></div><div><b>${tools.size}+</b><span>real tools</span></div><div><b>${A.mocks.length}</b><span>mock interviews</span></div><div><b>${allDone}</b><span>done by you</span></div></div>
       </div>
-      <div class="phase-card" data-widget="phases"></div>
+      <div class="hero-art">${A.art.core(heroNodes())}</div>
     </section>
-    <div class="trk-tabs" aria-label="Choose a route">${liveTracks().map(x => { const xi = orderOf(x.id), xd = xi.filter(id => P.done[id]).length; return `<button class="trk c-${x.color} ${x.id === t ? 'on' : ''}" aria-pressed="${x.id === t}" data-track="${x.id}"><b>${esc(x.tab || x.title)}</b><small>${xi.length} stations · ${xd} done</small><i style="width:${xi.length ? Math.round(xd / xi.length * 100) : 0}%"></i></button>`; }).join('')}</div>
+    <div class="trk-tabs" aria-label="Choose a route">${liveTracks().map(x => { const xi = orderOf(x.id), xd = xi.filter(id => P.done[id]).length; return `<button class="trk c-${x.color} ${x.id === t ? 'on' : ''}" aria-pressed="${x.id === t}" data-track="${x.id}"><span class="t-top">${A.icon(x.icon || 'map')}<b>${esc(x.tab || x.title)}</b></span><small>${xi.length} stations · ${xd} done</small><i style="width:${xi.length ? Math.round(xd / xi.length * 100) : 0}%"></i></button>`; }).join('')}</div>
     <div class="trk-intro c-${tr.color}"><p><b>${esc(tr.title)}.</b> ${md(tr.blurb || '')}${tr.for ? ` <span class="w-small">For: ${esc(tr.for)}</span>` : ''}</p>${pre.length ? `<p class="w-small">Recommended first: ${pre.map(id => `<a href="#/l/${id}">${esc(A.lessons[id].title)}</a>${P.done[id] ? ' ✓' : ''}`).join(' · ')}</p>` : ''}</div>
     <div class="map">${A.sections.filter(s => s.track === t).map(lineCard).join('')}</div>
     </div>`;
     main.querySelectorAll('.trk-tabs [data-track]').forEach(b => b.onclick = () => { setTrack(b.dataset.track); home(); sidebar(); });
     mountWidgets(main);
+  }
+  function heroNodes() {
+    return [
+      { label: 'AI', icon: 'spark', x: 280, y: 26, href: '#/t/ai', title: 'AI security route' },
+      { label: 'CEH', icon: 'book', x: 84, y: 84, href: '#/t/ceh', title: 'CEH path' },
+      { label: 'SOC', icon: 'shield', x: 476, y: 84, href: '#/t/soc', title: 'SOC L1 route' },
+      { label: 'VAPT', icon: 'target', x: 58, y: 235, href: '#/t/vapt', title: 'Junior VAPT route' },
+      { label: 'CLOUD', icon: 'cloud', x: 494, y: 235, href: '#/t/cloud', title: 'Cloud security route' },
+      { label: 'TOOLS', icon: 'terminal', x: 92, y: 388, href: '#/tools', title: 'Tool tutorials' },
+      { label: 'NEWS', icon: 'news', x: 470, y: 388, href: '#/news', title: 'News, events and trends' },
+      { label: 'OWASP', icon: 'list', x: 280, y: 446, href: '#/owasp', title: 'Current OWASP lists' }
+    ];
   }
   function lineCard(s) {
     const d = s.lessons.filter(l => P.done[l.id]).length;
@@ -146,7 +161,7 @@
     const quiz = l.quiz && l.quiz.length ? `<div class="blk quiz"><h3>Quick check</h3>${l.quiz.map((q, qi) => `<div class="q" data-q="${qi}"><p>${qi + 1}. ${md(q.q)}</p><div class="opts">${q.o.map((o, oi) => `<button class="opt" data-o="${oi}">${md(o)}</button>`).join('')}</div><div class="why">${md(q.why || '')}</div></div>`).join('')}<div class="w-small" id="qscore"></div></div>` : '';
     main.innerHTML = `<article class="lesson fade c-${s.color}">
       <div class="crumbs"><a href="#/">Map</a> / <a href="#/t/${t}">${esc(tObj(t).tab)}</a> / <span>${esc(s.title)}</span>${l.tag ? ` / <span>${esc(l.tag)}</span>` : ''}</div>
-      <header class="l-head"><h1>${esc(l.title)}</h1>
+      <header class="l-head"><span class="l-ic">${A.icon(s.icon || tObj(t).icon || 'book')}</span><h1>${esc(l.title)}</h1>
       <div class="meta">${l.level ? `<span class="chip c">${esc(l.level)}</span>` : ''}${l.time ? `<span class="chip">⏱ ${esc(l.time)}</span>` : ''}${(l.chips || []).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></header>
       ${(l.blocks || []).map(b => (R[b.type] || (() => ''))(b)).join('')}
       ${quiz}
@@ -277,7 +292,7 @@
   /* ---------- tracks ---------- */
   function tracks() {
     document.title = 'Tracks · CEH Atlas';
-    main.innerHTML = `<div class="fade"><div class="page-h"><span class="eyebrow">Where this goes next</span><h1>Tracks</h1><p>Three routes are live: the CEH path, SOC L1 analyst and Junior VAPT. The ideas below are the next role-based routes; each can be dropped in without touching the others.</p></div>
+    main.innerHTML = `<div class="fade"><div class="page-h"><span class="eyebrow">Where this goes next</span><h1>Tracks</h1><p>Five routes are live: the CEH path, SOC L1 analyst, Junior VAPT, Cloud security and AI security. The ideas below are the next role-based routes; each can be dropped in without touching the others.</p></div>
       <div class="track-grid">${A.tracks.map(t => `<div class="track c-${t.color}"><span class="chip c">${esc(t.status)}</span><h3>${esc(t.title)}</h3><p>${md(t.blurb)}</p>${t.items ? `<ul>${t.items.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : ''}${t.status === 'Live' && A.sections.some(s => s.track === t.id) ? `<a class="btn small" style="margin-top:10px" href="#/t/${t.id}">Open this route →</a>` : ''}</div>`).join('')}</div>
       <div class="blk widget" style="margin-top:28px"><div class="w-h"><b>Back up your progress</b></div><p class="w-small">Progress lives in this browser only. Download a backup before clearing your browser or switching laptops.</p>
       <div class="backup"><button class="btn small" id="bk">Download backup</button><label class="btn small ghost">Restore from file<input type="file" id="rs" accept=".json" hidden></label><button class="btn small ghost" id="rst">Reset all progress</button></div></div></div>`;
@@ -315,7 +330,9 @@
   function buildIdx() {
     idx = A.order.map(id => { const l = A.lessons[id]; return { href: '#/l/' + id, t: l.title, s: tObj(trackOf(id)).tab + ' · ' + secOf(l.section).title + (l.tag ? ' · ' + l.tag : ''), txt: (l.title + ' ' + (l.tag || '') + ' ' + JSON.stringify(l.blocks || [])).toLowerCase() }; })
       .concat(A.mocks.map(m => ({ href: '#/mock/' + m.id, t: m.title, s: 'Mock interview', txt: (m.title + ' ' + JSON.stringify(m.nodes)).toLowerCase() })))
-      .concat((A.glossary || []).map(g => ({ href: '#/glossary/' + slug(g[0]), t: g[0], s: 'Glossary', txt: (g[0] + ' ' + g[1]).toLowerCase() })));
+      .concat((A.glossary || []).map(g => ({ href: '#/glossary/' + slug(g[0]), t: g[0], s: 'Glossary', txt: (g[0] + ' ' + g[1]).toLowerCase() })))
+      .concat((A.tools || []).map(x => ({ href: '#/tools/' + x.id, t: x.name, s: 'Tool tutorial · ' + ((A.toolCats || []).find(c => c.id === x.cat) || {}).title, txt: (x.name + ' ' + (x.also || '') + ' ' + x.what + ' ' + JSON.stringify(x.cmds || [])).toLowerCase() })))
+      .concat((A.owasp || []).flatMap(L => L.items.map(i => ({ href: '#/owasp/' + L.id, t: i[0] + ' ' + i[1], s: L.title, txt: (i.join(' ') + ' ' + L.title).toLowerCase() }))));
   }
   function openSearch() { pop.hidden = false; inp.value = ''; doSearch(); inp.focus(); }
   function closeSearch() { pop.hidden = true; }
@@ -345,11 +362,12 @@
     document.body.classList.remove('nav-open');
     const h = location.hash.replace(/^#\/?/, '').split('/');
     const shell = $('.shell');
-    const navKey = h[0] === 'l' ? '' : h[0] === 't' ? 'home' : (h[0] || 'home');
+    const navKey = h[0] === 'l' ? '' : h[0] === 't' ? 'home' : h[0] === 'commands' ? 'tools' : (h[0] || 'home');
     page = h[0] === 't' ? 'home' : (h[0] || 'home');
     document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === navKey));
     shell.classList.toggle('wide', h[0] !== 'l');
     if (h[0] === 'l') { lesson(h[1]); sidebar(h[1]); }
+    else if (A.pages[h[0]]) { try { A.pages[h[0]](h.slice(1)); } catch (e) { console.error(e); notFound(); } sidebar(); }
     else if (h[0] === 'mock' && h[1]) { mockRun(h[1]); sidebar(); }
     else if (h[0] === 'mock') { mockHub(); sidebar(); }
     else if (h[0] === 'commands') { commands(); sidebar(); }
@@ -359,6 +377,8 @@
     else { home(); sidebar(); }
     window.scrollTo(0, 0); main.focus({ preventScroll: true });
   }
+  /* shared helpers for pages.js / interview.js (they render through the same block renderers) */
+  Object.assign(A.ui, { R, h3, mountWidgets, main, P, store, toast, sidebar, ring, tObj, secOf, notFound, route });
   window.addEventListener('hashchange', route);
   ring(); route();
 })();

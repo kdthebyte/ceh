@@ -10,6 +10,9 @@ window.ATLAS = {
   commands: {},      // command library groups
   tracks: [],        // track registry
   widgets: {},       // interactive widgets by name
+  pages: {},         // extra routes (#/tools, #/owasp, #/news, #/mock) registered by pages.js / interview.js
+  ui: {},            // shared render helpers, filled in by app.js
+  tools: [], toolCats: [], owasp: [], events: [],
   section(sec) {
     sec.track = sec.track || 'ceh';
     sec.lessons.forEach(l => {

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEH Atlas</title>
+<meta name="description" content="CEH Atlas: learn ethical hacking from zero. CEH path, SOC L1 analyst and Junior VAPT routes with plain-English lessons, real tools, visuals, quizzes and chained mock interviews.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f2a541'/%3E%3Ccircle cx='10' cy='22' r='4' fill='%23121826'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23121826'/%3E%3Cpath d='M10 22 L22 10' stroke='%23121826' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Manrope:wght@400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+  <a class="brand" href="#/">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><b></b></span>
+    <span class="brand-text">CEH <em>Atlas</em></span>
+  </a>
+  <nav class="topnav" aria-label="Main">
+    <a href="#/" data-nav="home">Map</a>
+    <a href="#/mock" data-nav="mock">Mock interviews</a>
+    <a href="#/commands" data-nav="commands">Commands</a>
+    <a href="#/glossary" data-nav="glossary">Glossary</a>
+    <a href="#/tracks" data-nav="tracks">Tracks</a>
+  </nav>
+  <div class="top-tools">
+    <button class="search-trigger" id="searchBtn" aria-label="Search lessons"><span>Search</span><kbd>/</kbd></button>
+    <div class="ring" id="ring" title="Your progress"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="ring-bg"/><circle cx="18" cy="18" r="15" class="ring-fg" id="ringFg"/></svg><span id="ringTxt">0%</span></div>
+    <button class="icon-btn" id="themeBtn" aria-label="Switch light or dark theme">◐</button>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Lessons"></aside>
+  <div class="scrim" id="scrim"></div>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<div class="search-pop" id="searchPop" hidden>
+  <div class="search-box">
+    <input id="searchInput" type="search" placeholder="Search lessons, tools, terms (try: nmap, phishing, S3)" autocomplete="off">
+    <ul id="searchResults"></ul>
+  </div>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/content/foundations.js"></script>
+<script src="js/content/network.js"></script>
+<script src="js/content/ceh-a.js"></script>
+<script src="js/content/ceh-b.js"></script>
+<script src="js/content/ceh-c.js"></script>
+<script src="js/content/ceh-d.js"></script>
+<script src="js/content/cloud.js"></script>
+<script src="js/content/career.js"></script>
+<script src="js/content/soc-a.js"></script>
+<script src="js/content/soc-b.js"></script>
+<script src="js/content/vapt.js"></script>
+<script src="js/content/mock.js"></script>
+<script src="js/content/commands.js"></script>
+<script src="js/content/tracks.js"></script>
+<script src="js/content/glossary.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/widgets-net.js"></script>
+<script src="js/widgets-soc.js"></script>
+<script src="js/widgets-vapt.js"></script>
+<script src="js/app.js"></script>
+<script src="js/chat.js"></script>
+</body>
+</html>

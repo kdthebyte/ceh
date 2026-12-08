@@ -63,7 +63,8 @@
       ${s.lessons.map(l => `<a href="#/l/${l.id}" class="${P.done[l.id] ? 'done' : ''} ${l.id === activeId ? 'on' : ''}"><span class="dot"></span>${esc(l.title)}${l.tag ? `<small>${esc(l.tag)}</small>` : ''}</a>`).join('')}
       </div>`).join('');
     $('#sidebar').innerHTML = tabs + preHtml + html + `<div class="side-sec c-violet"><h4><i></i>Practice & reference</h4>
-      <a href="#/mock"><span class="dot"></span>Mock interviews</a>
+      <a href="#/mock"><span class="dot"></span>Mock interviews (Gemini AI)</a>
+      <a href="#/t/ctf"><span class="dot"></span>CTF practice route</a>
       <a href="#/tools"><span class="dot"></span>Tool tutorials</a>
       <a href="#/commands"><span class="dot"></span>Command library</a>
       <a href="#/owasp"><span class="dot"></span>OWASP lists (current)</a>
@@ -89,6 +90,7 @@
     defend: b => `<div class="blk defend"><h3>🛡 ${esc(b.title || 'How defenders stop it')}</h3><ul>${b.items.map(i => `<li>${md(i)}</li>`).join('')}</ul></div>`,
     exam: b => `<div class="blk exam"><h3>🎯 ${esc(b.title || 'Exam traps & memory hooks')}</h3><ul>${b.items.map(i => `<li>${md(i)}</li>`).join('')}</ul></div>`,
     note: b => `<div class="blk note ${b.warn ? 'warn' : ''}">${md(b.text)}</div>`,
+    deeper: b => `<details class="blk deeper"><summary>Go deeper <i>(optional)</i>${b.title ? ': ' + esc(b.title) : ''}</summary>${b.text ? `<p>${md(b.text)}</p>` : ''}${b.items ? `<ul>${b.items.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : ''}</details>`,
     widget: b => `<div class="blk" data-widget="${esc(b.name)}"></div>`
   };
   function h3(b) { return b.title ? `<h3>${esc(b.title)}${b.k ? ` <span class="k">${esc(b.k)}</span>` : ''}</h3>` : ''; }
@@ -116,9 +118,9 @@
     main.innerHTML = `<div class="fade">
     <section class="hero">
       <div>
-        <span class="eyebrow">Ethical hacking · SOC · VAPT · Cloud · AI</span>
+        <span class="eyebrow">Ethical hacking · SOC · VAPT · Cloud · AI · CTF</span>
         <h1>Learn security the way <span>a route map</span> teaches a city.</h1>
-        <p>Pick a route. The <b>CEH path</b> starts with how networks work and rides through all 20 CEH modules. <b>SOC L1</b>, <b>Junior VAPT</b>, <b>Cloud</b> and <b>AI security</b> train you for real jobs. Every lesson is a station: plain English, real tools, pictures, quizzes.</p>
+        <p>Pick a route. The <b>CEH path</b> starts with how networks work and rides through all 20 CEH modules. <b>SOC L1</b>, <b>Junior VAPT</b>, <b>Cloud</b> and <b>AI security</b> train you for real jobs, and the <b>CTF</b> route gets you practising on TryHackMe and friends. Every lesson is a station: plain English, real tools, pictures, quizzes.</p>
         <div class="btn-row">
           <a class="btn" href="#/l/${cont}">${P.lastBy[t] ? 'Continue' : 'Start'}: ${esc(tr.tab)} →</a>
           <a class="btn ghost" href="#/mock">${A.icon('mic')} Practise an interview</a>
@@ -292,7 +294,7 @@
   /* ---------- tracks ---------- */
   function tracks() {
     document.title = 'Tracks · CEH Atlas';
-    main.innerHTML = `<div class="fade"><div class="page-h"><span class="eyebrow">Where this goes next</span><h1>Tracks</h1><p>Five routes are live: the CEH path, SOC L1 analyst, Junior VAPT, Cloud security and AI security. The ideas below are the next role-based routes; each can be dropped in without touching the others.</p></div>
+    main.innerHTML = `<div class="fade"><div class="page-h"><span class="eyebrow">Where this goes next</span><h1>Tracks</h1><p>Six routes are live: the CEH path, SOC L1 analyst, Junior VAPT, Cloud security, AI security and CTF practice. The ideas below are the next role-based routes; each can be dropped in without touching the others.</p></div>
       <div class="track-grid">${A.tracks.map(t => `<div class="track c-${t.color}"><span class="chip c">${esc(t.status)}</span><h3>${esc(t.title)}</h3><p>${md(t.blurb)}</p>${t.items ? `<ul>${t.items.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : ''}${t.status === 'Live' && A.sections.some(s => s.track === t.id) ? `<a class="btn small" style="margin-top:10px" href="#/t/${t.id}">Open this route →</a>` : ''}</div>`).join('')}</div>
       <div class="blk widget" style="margin-top:28px"><div class="w-h"><b>Back up your progress</b></div><p class="w-small">Progress lives in this browser only. Download a backup before clearing your browser or switching laptops.</p>
       <div class="backup"><button class="btn small" id="bk">Download backup</button><label class="btn small ghost">Restore from file<input type="file" id="rs" accept=".json" hidden></label><button class="btn small ghost" id="rst">Reset all progress</button></div></div></div>`;
@@ -362,7 +364,7 @@
     document.body.classList.remove('nav-open');
     const h = location.hash.replace(/^#\/?/, '').split('/');
     const shell = $('.shell');
-    const navKey = h[0] === 'l' ? '' : h[0] === 't' ? 'home' : h[0] === 'commands' ? 'tools' : (h[0] || 'home');
+    const navKey = h[0] === 'l' ? (A.lessons[h[1]] && trackOf(h[1]) === 'ctf' ? 'ctf' : '') : h[0] === 't' ? (h[1] === 'ctf' ? 'ctf' : 'home') : h[0] === 'commands' ? 'tools' : (h[0] || 'home');
     page = h[0] === 't' ? 'home' : (h[0] || 'home');
     document.querySelectorAll('.topnav a').forEach(a => a.classList.toggle('on', a.dataset.nav === navKey));
     shell.classList.toggle('wide', h[0] !== 'l');

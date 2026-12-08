@@ -293,7 +293,7 @@
     return R(html, top.href, rel);
   }
   function notFound() {
-    return R(`<p>I could not find that in the lessons. Try other words, for example <i>what is XSS</i>, <i>port 445</i>, <i>event 4688</i> or <i>SIEM vs EDR</i>. You can also browse the <a href="#/glossary">Glossary</a> or press <kbd>/</kbd> to search.</p>${aiKey() ? '' : '<p class="cb-fine">For open questions, switch on <b>AI tutor</b> (top of this panel) with your own Anthropic API key.</p>'}`);
+    return R(`<p>I could not find that in the lessons. Try other words, for example <i>what is XSS</i>, <i>port 445</i>, <i>event 4688</i> or <i>SIEM vs EDR</i>. You can also browse the <a href="#/glossary">Glossary</a> or press <kbd>/</kbd> to search.</p>${aiKey() ? '' : '<p class="cb-fine">For open questions, switch on <b>AI tutor</b> (top of this panel) with your own key: Google Gemini has a free tier.</p>'}`);
   }
 
   const RX = {
@@ -353,12 +353,11 @@
   }
 
   /* ---------- AI tutor (visitor's own key) ---------- */
-  const MODELS = [['claude-opus-5-5', 'Claude Opus 5.5 · best answers'], ['claude-sonnet-5-5', 'Claude Sonnet 5.5 · balanced'], ['claude-haiku-5-5', 'Claude Haiku 5.5 · fastest, cheapest']];
-  const AIK = 'ceh-atlas-ai';
-  const cfg = Object.assign({ model: MODELS[0][0], key: '' }, local.get(AIK, {}) || {});
-  if (!MODELS.some(x => x[0] === cfg.model)) cfg.model = MODELS[0][0];
-  const aiKey = () => cfg.key || sess.get(AIK + '-key');
-  const modelName = id => (MODELS.find(x => x[0] === id) || [id, id])[1].split(' · ')[0];
+  /* Provider, model and keys are shared with the AI interviewer (js/ai-keys.js). */
+  const AI = A.ai;
+  const curModel = () => AI.cfg().model;
+  const aiKey = () => AI.activeKey();
+  const modelName = id => AI.modelName(id);
   let sdkP = null;
   const loadSdk = () => sdkP || (sdkP = import(new URL('js/vendor/anthropic-sdk.js', document.baseURI).href).catch(e => { sdkP = null; throw e; }));
 
@@ -421,12 +420,37 @@ ${idx}`;
     hist.push({ role: 'user', content: withContext(q) });
     let text = '', note = '', raf = 0;
     const paint = () => { raf = 0; body.innerHTML = (mdAI(text) || `<span class="cb-dots"><i></i><i></i><i></i></span>`) + (note ? `<p class="cb-fine">${esc(note)}</p>` : ''); scroll(); };
+    if (AI.providerOf(curModel()) === 'google') {
+      // Google Gemini (free tier): streamed straight from generativelanguage.googleapis.com
+      const G = AI.gemini, ac = typeof AbortController === 'function' ? new AbortController() : null;
+      streaming = { abort: () => ac && ac.abort() };
+      try {
+        const r = await G.call({ key, model: curModel(), system: SYS, messages: hist.slice(-11), signal: ac && ac.signal, stream: true, prefer: 'fast', fast: true, onText: t => { text = t; if (!raf) raf = requestAnimationFrame(paint); } });
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (r.blocked || /SAFETY|BLOCKLIST|PROHIBITED|SPII|RECITATION/.test(r.finish)) { hist.pop(); body.innerHTML = (text ? mdAI(text) : '') + `<p class="cb-warn">${esc(G.BLOCK)} Or switch to Guide mode for the lesson content.</p>`; }
+        else if (!text.trim()) { hist.pop(); body.innerHTML = '<p class="cb-warn">The answer came back empty. Please ask again.</p>'; }
+        else {
+          hist.push({ role: 'assistant', content: text });
+          paint();
+          if (r.finish === 'MAX_TOKENS') body.insertAdjacentHTML('beforeend', '<p class="cb-fine">The answer was cut off. Ask "continue" for the rest.</p>');
+        }
+      } catch (e) {
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        hist.pop();
+        body.innerHTML = (text ? mdAI(text) : '') + `<p class="cb-warn">${esc(G.explain(e).msg)}</p>`;
+      } finally {
+        streaming = null;
+        setBusy(false);
+        scroll();
+      }
+      return;
+    }
     try {
       const SDK = await loadSdk();
       const Anthropic = SDK.default;
       const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 });
       const params = {
-        model: cfg.model,
+        model: curModel(),
         max_tokens: 8000,
         system: SYS,
         messages: hist.slice(-11),
@@ -434,7 +458,7 @@ ${idx}`;
         cache_control: { type: 'ephemeral' }
       };
       // Opus and Sonnet: if a safety check declines, the API retries the same request on a recommended fallback model.
-      streaming = /haiku/.test(cfg.model) ? client.messages.stream(params)
+      streaming = /haiku/.test(curModel()) ? client.messages.stream(params)
         : client.beta.messages.stream(Object.assign(params, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }));
       for await (const ev of streaming) {
         if (ev.type === 'content_block_start' && ev.content_block && ev.content_block.type === 'fallback') { note = 'Another Claude model finished this answer.'; if (!raf) raf = requestAnimationFrame(paint); }
@@ -464,6 +488,7 @@ ${idx}`;
       else if (e instanceof SDK.AuthenticationError) msg = 'That API key was rejected (401). Check it in the Claude Console and paste it again in ⚙ settings.';
       else if (e instanceof SDK.PermissionDeniedError) msg = 'This key is not allowed to use that model (403). Pick another model in ⚙ settings.';
       else if (e instanceof SDK.RateLimitError) msg = 'Too many requests right now (429). Wait a minute and try again.';
+      else if (e instanceof SDK.BadRequestError && /credit balance/i.test(e.message)) msg = 'Your Anthropic account has no credit left. Add credit on the Billing page of platform.claude.com, or pick a free Gemini model in ⚙ settings.';
       else if (e instanceof SDK.BadRequestError) msg = 'The API rejected the request (400): ' + e.message;
       else if (e instanceof SDK.APIConnectionError) msg = 'Could not reach api.anthropic.com. Check your internet connection, VPN or ad-blocker.';
       else if (e instanceof SDK.APIError) msg = `API error${e.status ? ' ' + e.status : ''}: ${e.message}`;
@@ -489,14 +514,15 @@ ${idx}`;
         <button type="button" class="cb-ic" id="cbClr" title="Clear chat" aria-label="Clear chat">⟲</button>
         <button type="button" class="cb-ic" id="cbX" title="Close" aria-label="Close chat">✕</button>
       </header>
-      <div class="cb-seg" role="group" aria-label="Answer mode"><button type="button" data-m="guide">📘 Guide <small>free · offline</small></button><button type="button" data-m="ai">✨ AI tutor <small>your API key</small></button></div>
+      <div class="cb-seg" role="group" aria-label="Answer mode"><button type="button" data-m="guide">📘 Guide <small>free · offline</small></button><button type="button" data-m="ai">✨ AI tutor <small>free or paid key</small></button></div>
       <div class="cb-log" id="cbLog" aria-live="polite"></div>
       <form class="cb-set" id="cbSet" hidden autocomplete="off">
-        <p><b>AI tutor (optional)</b> answers open questions with Claude, using <b>your own</b> Anthropic API key. Create one in the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a>; usage is billed to your Anthropic account.</p>
-        <label>API key<input class="w-in" type="password" id="cbKey" spellcheck="false" placeholder="sk-ant-…" aria-label="Anthropic API key"></label>
-        <label>Model<select class="w-in" id="cbModel" aria-label="Model">${MODELS.map(x => `<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>
+        <p><b>AI tutor (optional)</b> answers open questions in your own words, using <b>your own</b> key: Google Gemini (free tier) or Anthropic Claude (paid).</p>
+        <label>Model<select class="w-in" id="cbModel" aria-label="Model">${AI.options(curModel())}</select></label>
+        <p class="cb-fine" id="cbProvNote"></p>
+        <label>API key<input class="w-in" type="password" id="cbKey" spellcheck="false" placeholder="" aria-label="API key"></label>
         <label class="cb-chk"><input type="checkbox" id="cbRem"> Remember the key on this device</label>
-        <p class="cb-fine">🔒 The key stays in this browser and is sent only to api.anthropic.com, together with your questions. Do not save it on shared or college computers. Never paste passwords or client data into the chat.</p>
+        <p class="cb-fine">🔒 The key stays in this browser and is sent only to the AI company you picked (Google or Anthropic), together with your questions. Do not save it on shared or college computers. Never paste passwords or client data into the chat.</p>
         <div class="cb-row"><button type="submit" class="w-btn on">Save</button><button type="button" class="w-btn" id="cbForget">Forget key</button><button type="button" class="w-btn" id="cbBack">Back</button></div>
       </form>
       <div class="cb-chips" id="cbChips"></div>
@@ -508,7 +534,7 @@ ${idx}`;
 
   const scroll = () => { log.scrollTop = log.scrollHeight; };
   const setBusy = on => { send.classList.toggle('stop', on); send.setAttribute('aria-label', on ? 'Stop' : 'Send'); send.textContent = on ? '■' : '➤'; };
-  const sub = () => { $('cbSub').textContent = mode === 'ai' ? (aiKey() ? 'AI tutor · ' + modelName(cfg.model) : 'AI tutor · add your key') : 'Guide · answers from this site'; box.querySelectorAll('.cb-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode)); };
+  const sub = () => { $('cbSub').textContent = mode === 'ai' ? (aiKey() ? 'AI tutor · ' + modelName(curModel()) : 'AI tutor · add your key') : 'Guide · answers from this site'; box.querySelectorAll('.cb-seg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode)); };
   const addMsg = (who, html) => {
     const d = document.createElement('div');
     d.className = 'cb-m ' + who;
@@ -528,12 +554,11 @@ ${idx}`;
   const SUGG_AI = ['Explain SQL injection like I am 10', 'How does a SOC analyst investigate a phishing email?', 'Give me a 4-week plan for the Junior VAPT route'];
   const drawChips = () => { chips.innerHTML = (mode === 'ai' && aiKey() ? SUGG_AI : SUGG).map(s => `<button type="button">${esc(s)}</button>`).join(''); };
   const greet = () => {
-    if (mode === 'ai' && aiKey()) addMsg('bot', `<p><b>AI tutor is on</b> (${esc(modelName(cfg.model))}). Ask open questions in your own words; I will point you to the right lessons. AI can make mistakes, so double-check anything important.</p>`);
+    if (mode === 'ai' && aiKey()) addMsg('bot', `<p><b>AI tutor is on</b> (${esc(modelName(curModel()))}). Ask open questions in your own words; I will point you to the right lessons. AI can make mistakes, so double-check anything important.</p>`);
     else addMsg('bot', `<p>Hi! I'm the <b>Atlas Guide</b>. I answer from this site's lessons, glossary, port list, Windows event IDs and commands, so I'm free and work offline.</p><p>Ask about a term, a port, an event ID, or "X vs Y".</p>`);
   };
 
   function openChat() {
-    Object.assign(cfg, { key: '' }, local.get(AIK, {}) || {}); if (!MODELS.some(x => x[0] === cfg.model)) cfg.model = MODELS[0][0];
     box.hidden = false; fab.setAttribute('aria-expanded', 'true'); document.body.classList.add('cb-open');
     sub(); drawChips();
     if (!greeted) { greeted = true; greet(); }
@@ -541,9 +566,17 @@ ${idx}`;
     setTimeout(() => (setF.hidden ? Q : $('cbKey')).focus({ preventScroll: true }), 30);
   }
   function closeChat() { box.hidden = true; fab.setAttribute('aria-expanded', 'false'); document.body.classList.remove('cb-open'); fab.focus({ preventScroll: true }); }
-  function openSettings() { setF.hidden = false; log.hidden = true; chips.hidden = true; $('cbForm').hidden = true; $('cbKey').value = aiKey(); $('cbModel').value = cfg.model; $('cbRem').checked = !!cfg.key; }
+  const PROV_NOTE = {
+    google: 'Free tier: get a key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> with your Google account (no card). <b>Gemini Auto</b> uses the fastest free model and switches by itself when one runs out for the day. Google may use free-tier chats to improve its products.',
+    anthropic: 'Paid: create a key in the <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude Console</a>. Usage is billed to your Anthropic account; Haiku is cheapest.'
+  };
+  function fillKey() {
+    const p = AI.providerOf($('cbModel').value), P = AI.PROVIDERS[p];
+    $('cbKey').value = AI.keyFor(p); $('cbKey').placeholder = P.placeholder; $('cbKey').setAttribute('aria-label', P.name + ' API key');
+    $('cbRem').checked = AI.remembered(p); $('cbProvNote').innerHTML = PROV_NOTE[p];
+  }
+  function openSettings() { setF.hidden = false; log.hidden = true; chips.hidden = true; $('cbForm').hidden = true; $('cbModel').innerHTML = AI.options(curModel()); fillKey(); }
   function closeSettings() { setF.hidden = true; log.hidden = false; chips.hidden = false; $('cbForm').hidden = false; sub(); drawChips(); Q.focus({ preventScroll: true }); }
-  const saveCfg = () => local.set(AIK, cfg.key ? { model: cfg.model, key: cfg.key } : { model: cfg.model });
 
   function ask(text, forceAI) {
     const q = String(text || '').trim();
@@ -560,24 +593,28 @@ ${idx}`;
   $('cbClr').onclick = () => { if (streaming) streaming.abort(); hist = []; log.innerHTML = ''; greet(); };
   $('cbCfg').onclick = () => setF.hidden ? openSettings() : closeSettings();
   $('cbBack').onclick = () => { if (mode === 'ai' && !aiKey()) { mode = 'guide'; local.set('ceh-atlas-chatmode', mode); } closeSettings(); };
-  $('cbForget').onclick = () => { cfg.key = ''; sess.del(AIK + '-key'); saveCfg(); $('cbKey').value = ''; $('cbRem').checked = false; mode = 'guide'; local.set('ceh-atlas-chatmode', mode); closeSettings(); addMsg('bot', '<p>Key forgotten. Guide mode is on.</p>'); };
+  $('cbModel').onchange = fillKey;
+  $('cbForget').onclick = () => {
+    const p = AI.providerOf($('cbModel').value);
+    AI.forget(p); $('cbKey').value = ''; $('cbRem').checked = false;
+    if (!aiKey()) { mode = 'guide'; local.set('ceh-atlas-chatmode', mode); }
+    closeSettings(); addMsg('bot', `<p>${AI.PROVIDERS[p].short} key forgotten.${mode === 'guide' ? ' Guide mode is on.' : ''}</p>`);
+  };
   setF.onsubmit = e => {
     e.preventDefault();
-    const k = $('cbKey').value.trim();
-    cfg.model = $('cbModel').value;
+    const k = $('cbKey').value.trim(), model = $('cbModel').value, p = AI.providerOf(model);
     if (!k) { $('cbKey').focus(); $('cbKey').classList.add('bad'); return; }
     $('cbKey').classList.remove('bad');
-    if ($('cbRem').checked) { cfg.key = k; sess.del(AIK + '-key'); } else { cfg.key = ''; sess.set(AIK + '-key', k); }
-    saveCfg();
+    AI.save({ model, key: k, remember: $('cbRem').checked });
     mode = 'ai'; local.set('ceh-atlas-chatmode', mode);
     closeSettings();
-    addMsg('bot', `<p>Saved. <b>AI tutor</b> is on with ${esc(modelName(cfg.model))}.${/^sk-ant-/.test(k) ? '' : ' (Anthropic keys usually start with <code>sk-ant-</code>; check yours if the first answer fails.)'}</p>`);
+    addMsg('bot', `<p>Saved. <b>AI tutor</b> is on with ${esc(modelName(model))}.${p === 'anthropic' && !/^sk-ant-/.test(k) ? ' (Anthropic keys usually start with <code>sk-ant-</code>; check yours if the first answer fails.)' : ''}${p === 'google' ? ' This is Google\'s free tier, so there is a daily limit on questions.' : ''}</p>`);
   };
   box.querySelectorAll('.cb-seg button').forEach(b => b.onclick = () => {
     if (streaming) return;
     mode = b.dataset.m; local.set('ceh-atlas-chatmode', mode); sub(); drawChips();
     if (mode === 'ai' && !aiKey()) openSettings();
-    else { if (!setF.hidden) closeSettings(); addMsg('bot', mode === 'ai' ? `<p>AI tutor on (${esc(modelName(cfg.model))}).</p>` : '<p>Guide mode on: free answers from this site.</p>'); }
+    else { if (!setF.hidden) closeSettings(); addMsg('bot', mode === 'ai' ? `<p>AI tutor on (${esc(modelName(curModel()))}).</p>` : '<p>Guide mode on: free answers from this site.</p>'); }
   });
   chips.onclick = e => { const b = e.target.closest('button'); if (b) ask(b.textContent); };
   log.onclick = e => {

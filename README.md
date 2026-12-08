@@ -2,13 +2,12 @@
 
 A beginner-friendly security learning site laid out like a route map. Plain HTML/CSS/JS, no build step, works on GitHub Pages.
 
-- **88 lessons ("stations") on 5 routes:** CEH path (41, starting with networking basics), Cloud security (10, AWS and Azure from zero), SOC L1 analyst (16), Junior VAPT (12) and AI security (9)
-- **59 interactive labs:** packet journeys, subnetting, routing and ACL labs, an alert triage shift, a CVSS calculator, a root-the-box terminal, a prompt-injection lab, an AI agent approval lab, an S3 bucket lab, an IAM policy simulator, Entra Conditional Access, a Terraform scanner, a cloud incident timeline and more
-- **Tools hub** (47 tools grouped by phase: recon, scanning, web, exploitation, detection, forensics, cloud and more) with how each one works
-- **OWASP hub** with the current lists (Web 2025, API 2023, LLM 2026, Agentic 2026, Mobile, CI/CD, Kubernetes) and a live check for newer releases
-- **News page:** headlines, newly exploited vulnerabilities (CISA KEV), trending security projects, CTFs and events
-- **6 mock interviews (90 questions)** that check your answers: an offline coach, or an AI interviewer with your own API key
-- A quiz in every lesson, a command library, a **Glossary A-Z** (203 terms) and a **chat assistant** (bottom right)
+- **98 lessons ("stations") on 6 routes:** CEH path (41, starting with networking basics), Cloud security (10, AWS and Azure from zero), SOC L1 analyst (16), Junior VAPT (12), AI security (9) and **CTF practice (10)**
+- **65 interactive labs:** packet journeys, subnetting, routing and ACL labs, an alert triage shift, a CVSS calculator, a root-the-box terminal, a prompt-injection lab, an S3 bucket lab, an IAM policy simulator, a practice CTF room, a mini CTF with a decoder and more
+- **Mock interviews with a Gemini AI interviewer** (free with your own Google key): build an interview for a role, company type, level or a real job post, a "this week's news" round, an AI coach summary and questions read aloud. An offline coach (6 interviews, 90 questions) works with no key at all
+- **News page:** headlines, newly exploited vulnerabilities (CISA KEV), trending security projects, CTFs and events, plus a Gemini briefing of this week's trends and "✨ Explain simply" on every headline
+- **Tools hub** (47 tools by phase) and **OWASP hub** (Web 2025, API 2023, LLM 2026, Agentic 2026, Mobile, CI/CD, Kubernetes) with a live check for newer releases
+- A quiz in every lesson, a command library, a **Glossary A-Z** (216 terms) and a **chat assistant** (bottom right)
 
 ## Upload to GitHub Pages (first time)
 
@@ -23,7 +22,22 @@ Tip: `.nojekyll` is a hidden file. If your file browser hides it, that's fine; t
 ## Updating later
 
 - Only lesson text changed → upload the changed files in `js/content/`.
-- `index.html` or `css/style.css` changed, or a new folder appeared (like `js/vendor/`) → upload everything again.
+- `index.html` or `css/style.css` changed, or a new file appeared (like `js/content/ctf.js` and `js/widgets-ctf.js` in round 4) → upload everything again.
+- If `.github/workflows/update-news.yml` changed → open that file in the repo, click the ✏️ pencil, replace its text with the new one and commit.
+
+## Connect Gemini (free AI for interviews, news and chat)
+
+1. Open [Google AI Studio → API keys](https://aistudio.google.com/apikey) and sign in with a Google account. No card is needed.
+2. Click **Create API key** and copy it.
+3. On the site open **Interviews** (top menu). In the **Connect Gemini** box at the top, paste the key and press **Connect & test**. The site sends one tiny test message and shows which free models your key can use.
+4. Leave the model on **Gemini Auto**. It starts with the smartest free model and moves to the next one by itself when a model's free limit runs out.
+
+Good to know:
+
+- **Free limits:** Google limits free requests per model per day (roughly 20 a day on the bigger models and about 500 on Flash-Lite; it changes them often). They reset at midnight US Pacific time, which is about **1:30 PM India time** (12:30 PM in the US summer). When every free model is used up, the offline coach takes over.
+- **Privacy:** on the free tier Google may use what you send to improve its products. Don't paste personal details (phone number, address, company secrets) into interviews or chat.
+- **Where the key goes:** it stays in your browser, only for this tab unless you tick "Remember", and is sent only to `generativelanguage.googleapis.com`.
+- **Never put an API key in these files.** GitHub Pages sites are public, so anyone could copy it.
 
 ## Turn on automatic news (one time)
 
@@ -34,13 +48,28 @@ The News page works straight away: it loads live data in the visitor's browser. 
 3. Open the **Actions** tab. If asked, click **I understand my workflows, go ahead and enable them**. Open **Update news**, then **Run workflow**.
 4. Only if the run fails with a permission error: Settings → Actions → General → Workflow permissions → **Read and write permissions** → Save, then run it again.
 
+**Optional, AI briefing for every visitor:** give the robot its own Gemini key as a GitHub secret. A secret is a locked box: only the robot can read it, it never appears in the files or on the site.
+
+1. In the repo open **Settings → Secrets and variables → Actions → New repository secret**.
+2. Name: `GEMINI_API_KEY`. Secret: a Gemini key from AI Studio (you can create a second key just for the robot). Click **Add secret**.
+3. Run **Actions → Update news → Run workflow** once. The News page now shows "Trending this week, explained", written by Gemini from the collected headlines, linked to the right lessons. It uses at most a couple of free requests a day, and none when the top stories haven't changed.
+
+Without the secret everything else still works, and visitors who connected their own key can still press "Explain this week's trends". The free tier can't search Google live, so the briefing is written from the headlines the site has collected.
+
 GitHub pauses scheduled robots after 60 days without commits in the repo. If the news stops updating, open Actions → Update news → **Enable workflow**.
 
 ## Mock interviews
 
-- **Offline coach (default, free):** every question has key points that interviewers listen for. Your answer (typed, or spoken with 🎤 in Chrome/Edge) is checked for those ideas in your own words, you see covered and missed points, a verdict and the correct answer. The next question follows from what you said, and openers rotate on each visit. It checks ideas, not whether every sentence is right.
-- **AI interviewer (online):** Claude grades your exact answer, lists wrong statements with the correct fact, writes a model answer and asks a fresh follow-up every turn. It uses the same visitor-owned API key as the chat's AI tutor. If the AI can't be reached, the offline coach takes over.
+- **AI interviewer (Gemini, free):** builds a real interview for you. Choose the role (SOC L1, junior VAPT, cloud, AI security, networking/CEH basics, HR and career switch, mixed panel), the company type, your level and a focus, or paste a job post and a few lines about your background. Every turn the AI grades your exact answer, lists wrong statements with the correct fact, writes a model answer and asks a fresh follow-up. At the end you get a coach summary: strengths, gaps, lessons to revise and a plan for the next try.
+- **"This week's news" round:** questions about the trending attacks and bugs on the News page, the way interviewers ask "what's a recent incident you read about?".
+- **Read aloud and answer by voice:** questions can be spoken (🔊) and answered with 🎤 in Chrome or Edge.
+- **Offline coach (no key, no internet needed after the page loads):** every question has key points interviewers listen for. Your answer is checked for those ideas in your own words; you see covered and missed points, a verdict and the correct answer. If the AI can't be reached or the free limit runs out, the offline coach carries on.
+- **Anthropic Claude (paid)** works too, with a key from the Claude Console.
 - Key points live in `js/content/mock-more.js` as `'Label=synonym/another phrase/wild*'`.
+
+## CTF practice route
+
+Ten lessons for complete beginners: what a CTF (Capture The Flag) is, which platform to start with (TryHackMe, Hack The Box, picoCTF, OverTheWire, CyberDefenders and others), how to set up the account safely, AttackBox vs OpenVPN, how a room works, a step-by-step method, Jeopardy puzzles, blue-team (SOC) challenges, what to do when stuck, and a 30-day plan with honest CV lines. It has a pretend room and a mini CTF that run offline in the browser.
 
 ## Where things live
 
@@ -51,6 +80,7 @@ GitHub pauses scheduled robots after 60 days without commits in the repo. If the
 | `js/content/ceh-a.js` … `ceh-d.js` | CEH modules 1-6, 7-12, 13-15, 16-20 |
 | `js/content/cloud-basics.js`, `cloud.js`, `cloud-ops.js` | Cloud route: AWS and Azure from zero, deep dive, IaC and incident response |
 | `js/content/ai.js` | AI security route |
+| `js/content/ctf.js` | CTF practice route and its glossary terms |
 | `js/content/tools.js`, `owasp.js`, `news.js` | Tools hub, OWASP lists, recurring events |
 | `js/content/career.js` | Interview tips, career-switch story, SOC vs VAPT, exam plan |
 | `js/content/soc-a.js`, `soc-b.js` | SOC L1 analyst route |
@@ -58,25 +88,27 @@ GitHub pauses scheduled robots after 60 days without commits in the repo. If the
 | `js/content/mock.js`, `mock-more.js` | Interview questions (`[[phrase\|nextQuestion]]` creates a follow-up) and key points for the answer checker |
 | `js/content/commands.js` | Command library from the Kali, Linux and Windows notes |
 | `js/content/glossary.js` | Glossary A-Z: `[term, definition, lessonId, 'aliases']` |
-| `js/content/tracks.js` | Routes and future track ideas (DFIR, threat hunting, AD, cloud, GRC, AppSec) |
-| `js/widgets*.js` | Interactive labs (core, networking, SOC, VAPT, AI, cloud) |
-| `js/page-tools.js`, `page-owasp.js`, `page-news.js` | Tools, OWASP and News pages |
-| `js/interview.js` | Mock interviews: offline answer checker and AI interviewer |
+| `js/content/tracks.js` | Routes and future track ideas (DFIR, threat hunting, AD, GRC, AppSec) |
+| `js/widgets*.js` | Interactive labs (core, networking, SOC, VAPT, AI, cloud, CTF) |
+| `js/page-tools.js`, `page-owasp.js`, `page-news.js` | Tools, OWASP and News pages (the News page also holds the Gemini briefing and "Explain") |
+| `js/interview.js` | Mock interviews: interview builder, AI interviewer, offline answer checker, coach summary, read aloud |
+| `js/ai-keys.js` | Shared AI settings (Gemini or Claude, model, visitor keys), Gemini Auto and the Gemini API calls |
 | `js/app.js` | Router, progress, quizzes, search, glossary page |
-| `.github/workflows/update-news.yml`, `scripts/build-news.mjs`, `data/news.json` | The news robot and its output |
+| `.github/workflows/update-news.yml`, `scripts/build-news.mjs`, `data/news.json` | The news robot (and its optional Gemini briefing) and its output |
 | `js/chat.js` | Chat assistant |
-| `js/vendor/` | Anthropic TypeScript SDK 1.16.0 for the AI tutor, with its license notices |
+| `js/vendor/` | Anthropic TypeScript SDK 1.16.0 for Claude, with its license notices |
 
 ## Chat assistant
 
 - **Guide (default, free, offline):** answers from this site only. It knows ports (`port 3389`), Windows event IDs (`event 4625`), logon types, "X vs Y" comparisons, commands, glossary terms and which route to follow, and links to the right lesson.
-- **AI tutor (optional):** answers open questions with Claude. Each visitor pastes **their own** Anthropic API key (from the Claude Console, platform.claude.com) in the ⚙ settings. The key stays in that visitor's browser (only for the session unless they tick "Remember"), is sent only to `api.anthropic.com`, and usage is billed to their account. Models: Claude Opus 5.5 (default), Sonnet 5.5, Haiku 5.5.
-- **Never put an API key in these files.** GitHub Pages sites are public, so anyone could copy it.
+- **AI tutor (optional):** answers open questions with AI, using the same key and model as the interviews (⚙ settings):
+  - **Google Gemini, free tier:** Gemini Auto (recommended), Gemini 4 Hydrogen, Gemini 3.8 Flash, Gemini 3.5 Flash-Lite or Gemini 3.1 Flash-Lite. In the chat, Auto starts with the fastest model. Calls go only to `generativelanguage.googleapis.com`.
+  - **Anthropic Claude, paid:** key from the Claude Console (platform.claude.com/settings/keys), billed to the visitor's Anthropic account. Models: Claude Haiku 5.5 (cheapest), Sonnet 5.5, Opus 5.5. Calls go only to `api.anthropic.com`.
 
 ## Adding a new track later
 
-Create `js/content/<track>.js` with `ATLAS.section({ track: '<track>', ... })`, add a `<script>` tag for it in `index.html`, and set its status to Live in `tracks.js`.
+Create `js/content/<track>.js` with `ATLAS.section({ track: '<track>', ... })`, add a `<script>` tag for it in `index.html`, and add it to `tracks.js` with status Live.
 
 ## Saved in the browser
 
-Progress is saved in localStorage (`ceh-atlas-v1`). Use **Tracks → Download backup** before clearing the browser. Other keys: `ceh-atlas-theme`, `ceh-atlas-portbest`, `ceh-atlas-shift`, `ceh-atlas-webcheck`, `ceh-atlas-chatmode`, `ceh-atlas-iv` (interview mode and recently asked questions), `ceh-atlas-news` (news cache), `ceh-atlas-ai` (chosen model, plus the key only if "Remember" is ticked).
+Progress is saved in localStorage (`ceh-atlas-v1`). Use **Tracks → Download backup** before clearing the browser. Other keys: `ceh-atlas-theme`, `ceh-atlas-portbest`, `ceh-atlas-shift`, `ceh-atlas-webcheck`, `ceh-atlas-chatmode`, `ceh-atlas-owasp`, `ceh-atlas-iv` (interview settings and recently asked questions), `ceh-atlas-news` (news cache and the last briefing), `ceh-atlas-news-x` (saved "Explain simply" answers), `ceh-atlas-ctf` (CTF checklist and mini CTF score), `ceh-atlas-ai` (chosen model, plus the Claude `key` and Gemini `gkey` only if "Remember" is ticked) and `ceh-atlas-ai-gx` (Gemini models whose free limit ran out today). Without "Remember", keys live in sessionStorage and disappear when the tab closes.

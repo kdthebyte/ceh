@@ -169,6 +169,17 @@
   const go = (href, label) => ({ href, label });
 
   /* ---------- intents ---------- */
+  const SIM_WORDS = [['ddos', /\b(d?dos|denial of service|flood\w*|syn|amplification|botnet)\b/], ['iot', /\b(iot|camera|cctv|dvr|mirai|smart (home|device))\b/], ['phishing', /\b(phish\w*|bec|fake (email|invoice)|mfa fatigue)\b/],
+    ['injection', /\b(inject\w*|sqli|sql|xss|cross.site)\b/], ['access', /\b(idor|bola|broken access|access control|mass assignment|admin page)\b/], ['privesc', /\b(privilege|escalat\w*|privesc|root|lsass|pass.the.hash|mimikatz)\b/],
+    ['ransomware', /\bransom\w*\b/], ['cloud', /\b(cloud|aws|ssrf|s3|metadata|imds|leaked keys?|cryptojack\w*)\b/], ['mobile', /\b(mobile|android|apk|otp|sms|challan|banking trojan)\b/],
+    ['mitm', /\b(mitm|man.in.the.middle|arp|evil twin|wi-?fi|hotspot|sniff\w*)\b/], ['password', /\b(password|brute.?force|spray\w*|stuffing)\b/]];
+  function simAnswer(n) {
+    const list = A.attacks || []; if (!list.length) return null;
+    const hits = SIM_WORDS.filter(([, re]) => re.test(n)).map(([id]) => list.find(s => s.id === id)).filter(Boolean);
+    if (hits.length) return R(`<p>Yes, you can watch it happen. The <b>Attack simulator</b> plays ${hits.length > 1 ? 'these attacks' : 'it'} step by step on a small made-up company network: what the attacker sends, what breaks and what shows up in the logs. Then switch on defences and run it again.</p><ul>${hits.map(s => `<li><a href="#/attacks/${s.id}"><b>${esc(s.title)}</b></a>: ${esc(s.summary)}</li>`).join('')}</ul>`, '#/attacks/' + hits[0].id, [go('#/attacks', 'All attack simulations')]);
+    if (/\b(attacks?|hack\w*|simulat\w*|stimulat\w*)\b/.test(n)) return R(`<p>The <b>Attack simulator</b> has ${list.length} animated attacks (${list.reduce((a, s) => a + s.variants.length, 0)} versions) on IoT devices, PCs, servers, web apps, cloud, phones, Wi-Fi and people. Press Play, watch each step, then switch on defences to see which ones stop it.</p><ul>${list.map(s => `<li><a href="#/attacks/${s.id}">${esc(s.short)}</a></li>`).join('')}</ul>`, '#/attacks');
+    return null;
+  }
   function routesAnswer() {
     const live = A.tracks.filter(t => A.sections.some(s => s.track === t.id));
     return R(`<p>Pick the route that matches the job you want. Every route starts at zero and every lesson has visuals, examples and a quiz.</p><ul>${live.map(t => `<li><a href="#/t/${t.id}"><b>${esc(t.tab || t.title)}</b></a>: ${inline(t.blurb || '')}${t.start ? ` <a href="#/l/${t.start}">Start →</a>` : ''}</li>`).join('')}</ul><p>New to IT? Do <a href="#/l/network">How networks talk</a>, <a href="#/l/osi">OSI &amp; TCP/IP models</a> and <a href="#/l/net-ports">Key protocols &amp; port numbers</a> first. They are the base of all three routes.</p>`, null, [go('#/l/welcome', 'Welcome & how CEH works'), go('#/l/lab', 'Build your safe hacking lab'), go('#/tracks', 'All routes & future tracks')]);
@@ -310,6 +321,7 @@
     progress: /\b(my progress|how much have i|how many (lessons )?(have i|did i)|my score)\b/,
     glossary: /^(glossary|dictionary|terms)$/,
     cmdpage: /\b(command library|cheat ?sheet)\b/,
+    sim: /\b(simulat\w*|stimulat\w*|visual\w*|animat\w*|attack simulator|watch (an? |the )?attacks?)\b|\b(show|see) (me )?how\b.{0,40}\b(attack|hack|d?dos|phish|inject|ransom|escalat|spoof|spray|stuff|brute|exploit|steal|breach)\w*|\bhow (does|do|did|is|are) (an? |the )?.{0,30}\b(attacks?|d?dos|phishing|ransomware|injection|spoofing|mitm|escalation|cryptojacking|spraying|stuffing|brute.?force)\b.{0,20}\b(happen\w*|work\w*|spread\w*|done|carried out)\b/,
     port: /\bports?\s*(?:no\.?|number|#)?\s*(\d{1,6})\b|\b(\d{1,6})\s*(?:\/\s*(?:tcp|udp)\s*)?port\b|\b(\d{1,6})\s*\/\s*(?:tcp|udp)\b/,
     portWord: /\bports?\b/,
     event: /\b(?:event\s*(?:id)?|eventid|eid)\s*[:#]?\s*(\d{3,5})\b/,
@@ -327,10 +339,11 @@
     let m;
     if (RX.hi.test(n)) return R(`<p>Hi! 👋 Ask me about any security or networking term, a port number, a Windows event ID, a command, or which route to follow.</p>`);
     if (RX.thanks.test(n)) return R('<p>You are welcome! Ask me anything else, or continue your route from the map.</p>', '#/');
-    if (RX.help.test(n)) return R(`<p>I answer from this site, so I am free and work offline. Try:</p><ul><li><b>Ports:</b> <i>port 3389</i>, <i>which port does DNS use</i></li><li><b>Windows logs:</b> <i>event 4625</i>, <i>logon type 10</i></li><li><b>Terms:</b> <i>what is IDOR</i>, <i>explain the kill chain</i></li><li><b>Comparisons:</b> <i>TCP vs UDP</i>, <i>IDS vs IPS</i></li><li><b>Commands:</b> <i>linux command to find files</i></li><li><b>Career:</b> <i>how do I become a SOC analyst</i>, <i>my progress</i></li></ul><p>With your own API key, <b>AI tutor</b> mode can answer open questions too.</p>`);
+    if (RX.help.test(n)) return R(`<p>I answer from this site, so I am free and work offline. Try:</p><ul><li><b>Ports:</b> <i>port 3389</i>, <i>which port does DNS use</i></li><li><b>Windows logs:</b> <i>event 4625</i>, <i>logon type 10</i></li><li><b>Terms:</b> <i>what is IDOR</i>, <i>explain the kill chain</i></li><li><b>Comparisons:</b> <i>TCP vs UDP</i>, <i>IDS vs IPS</i></li><li><b>Commands:</b> <i>linux command to find files</i></li><li><b>Career:</b> <i>how do I become a SOC analyst</i>, <i>my progress</i></li><li><b>Watch an attack:</b> <i>show me how ransomware happens</i></li></ul><p>With your own API key, <b>AI tutor</b> mode can answer open questions too.</p>`);
     if (RX.abuse.test(n) && !RX.learner.test(n)) return R(`<p>I can't help with getting into someone else's account, phone or network. Without the owner's permission that is a crime in India (IT Act 2000, Sections 43 and 66) and almost everywhere else.</p><p>What I can do: explain how these attacks work, how to protect your own accounts, and how to practise legally in your own lab or on CTF sites.</p>`, '#/l/lab', [go('#/l/m09', 'Social engineering'), go('#/l/m06', 'System hacking (password attacks)'), go('#/l/c-iam', 'MFA and identity')]);
     if (RX.progress.test(n)) return progressAnswer();
     if (RX.glossary.test(n)) return R('<p>The glossary has plain-English definitions of every term used on this site.</p>', '#/glossary');
+    if (RX.sim.test(n)) { const r = simAnswer(n); if (r) return r; }
     if (RX.cmdpage.test(n)) return R('<p>The command library has every Kali/Linux and Windows command from your notes, with the daily-use ones highlighted.</p>', '#/commands');
     if ((m = n.match(RX.logon))) return logonAnswer(+m[1]);
     if ((m = n.match(RX.event))) return eventAnswer(+m[1]);

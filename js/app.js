@@ -63,6 +63,7 @@
       ${s.lessons.map(l => `<a href="#/l/${l.id}" class="${P.done[l.id] ? 'done' : ''} ${l.id === activeId ? 'on' : ''}"><span class="dot"></span>${esc(l.title)}${l.tag ? `<small>${esc(l.tag)}</small>` : ''}</a>`).join('')}
       </div>`).join('');
     $('#sidebar').innerHTML = tabs + preHtml + html + `<div class="side-sec c-violet"><h4><i></i>Practice & reference</h4>
+      <a href="#/attacks"><span class="dot"></span>Attack simulator (visual)</a>
       <a href="#/mock"><span class="dot"></span>Mock interviews (Gemini AI)</a>
       <a href="#/t/ctf"><span class="dot"></span>CTF practice route</a>
       <a href="#/tools"><span class="dot"></span>Tool tutorials</a>
@@ -123,6 +124,7 @@
         <p>Pick a route. The <b>CEH path</b> starts with how networks work and rides through all 20 CEH modules. <b>SOC L1</b>, <b>Junior VAPT</b>, <b>Cloud</b> and <b>AI security</b> train you for real jobs, and the <b>CTF</b> route gets you practising on TryHackMe and friends. Every lesson is a station: plain English, real tools, pictures, quizzes.</p>
         <div class="btn-row">
           <a class="btn" href="#/l/${cont}">${P.lastBy[t] ? 'Continue' : 'Start'}: ${esc(tr.tab)} →</a>
+          <a class="btn ghost" href="#/attacks">${A.icon('bolt')} Watch attacks happen</a>
           <a class="btn ghost" href="#/mock">${A.icon('mic')} Practise an interview</a>
         </div>
         <div class="stats"><div><b>${A.order.length}</b><span>stations</span></div><div><b>${tools.size}+</b><span>real tools</span></div><div><b>${A.mocks.length}</b><span>mock interviews</span></div><div><b>${allDone}</b><span>done by you</span></div></div>
@@ -165,6 +167,7 @@
       <div class="crumbs"><a href="#/">Map</a> / <a href="#/t/${t}">${esc(tObj(t).tab)}</a> / <span>${esc(s.title)}</span>${l.tag ? ` / <span>${esc(l.tag)}</span>` : ''}</div>
       <header class="l-head"><span class="l-ic">${A.icon(s.icon || tObj(t).icon || 'book')}</span><h1>${esc(l.title)}</h1>
       <div class="meta">${l.level ? `<span class="chip c">${esc(l.level)}</span>` : ''}${l.time ? `<span class="chip">⏱ ${esc(l.time)}</span>` : ''}${(l.chips || []).map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div></header>
+      ${A.simLinks ? A.simLinks(id) : ''}
       ${(l.blocks || []).map(b => (R[b.type] || (() => ''))(b)).join('')}
       ${quiz}
       ${l.mock ? `<div class="blk note">Ready to be grilled on this? <a href="#/mock/${l.mock}">Open the matching mock interview →</a></div>` : ''}
@@ -296,11 +299,11 @@
     document.title = 'Tracks · CEH Atlas';
     main.innerHTML = `<div class="fade"><div class="page-h"><span class="eyebrow">Where this goes next</span><h1>Tracks</h1><p>Six routes are live: the CEH path, SOC L1 analyst, Junior VAPT, Cloud security, AI security and CTF practice. The ideas below are the next role-based routes; each can be dropped in without touching the others.</p></div>
       <div class="track-grid">${A.tracks.map(t => `<div class="track c-${t.color}"><span class="chip c">${esc(t.status)}</span><h3>${esc(t.title)}</h3><p>${md(t.blurb)}</p>${t.items ? `<ul>${t.items.map(i => `<li>${md(i)}</li>`).join('')}</ul>` : ''}${t.status === 'Live' && A.sections.some(s => s.track === t.id) ? `<a class="btn small" style="margin-top:10px" href="#/t/${t.id}">Open this route →</a>` : ''}</div>`).join('')}</div>
-      <div class="blk widget" style="margin-top:28px"><div class="w-h"><b>Back up your progress</b></div><p class="w-small">Progress lives in this browser only. Download a backup before clearing your browser or switching laptops.</p>
+      <div class="blk widget" style="margin-top:28px"><div class="w-h"><b>Back up your progress</b></div><p class="w-small">Progress lives in this browser only. Download a backup before clearing your browser or switching laptops. It includes lessons, quizzes, interviews and your attack simulator record.</p>
       <div class="backup"><button class="btn small" id="bk">Download backup</button><label class="btn small ghost">Restore from file<input type="file" id="rs" accept=".json" hidden></label><button class="btn small ghost" id="rst">Reset all progress</button></div></div></div>`;
-    $('#bk').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(P, null, 1)], { type: 'application/json' })); a.download = 'ceh-atlas-progress.json'; a.click(); };
-    $('#rs').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const d = JSON.parse(t); if (!d.done) throw 0; Object.assign(P, d); store.save(); ring(); toast('Progress restored'); } catch (x) { toast('That file is not a CEH Atlas backup'); } }); };
-    $('#rst').onclick = () => { const b = $('#rst'); if (b.dataset.sure) { P.done = {}; P.quiz = {}; P.mock = {}; P.last = null; store.save(); ring(); toast('Progress reset'); b.textContent = 'Reset all progress'; delete b.dataset.sure; } else { b.dataset.sure = 1; b.textContent = 'Click again to confirm'; } };
+    $('#bk').onclick = () => { const a = document.createElement('a'), data = Object.assign({}, P, A.simProgress ? { sims: A.simProgress.all() } : {}); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })); a.download = 'ceh-atlas-progress.json'; a.click(); };
+    $('#rs').onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const d = JSON.parse(t); if (!d.done) throw 0; const sims = d.sims; delete d.sims; Object.assign(P, d); store.save(); if (sims && typeof sims === 'object') { try { localStorage.setItem('ceh-atlas-sims', JSON.stringify(sims)); } catch (e) {} } ring(); toast('Progress restored'); } catch (x) { toast('That file is not a CEH Atlas backup'); } }); };
+    $('#rst').onclick = () => { const b = $('#rst'); if (b.dataset.sure) { P.done = {}; P.quiz = {}; P.mock = {}; P.last = null; store.save(); try { localStorage.removeItem('ceh-atlas-sims'); } catch (e) {} ring(); toast('Progress reset'); b.textContent = 'Reset all progress'; delete b.dataset.sure; } else { b.dataset.sure = 1; b.textContent = 'Click again to confirm'; } };
   }
 
   /* ---------- glossary ---------- */
@@ -334,7 +337,8 @@
       .concat(A.mocks.map(m => ({ href: '#/mock/' + m.id, t: m.title, s: 'Mock interview', txt: (m.title + ' ' + JSON.stringify(m.nodes)).toLowerCase() })))
       .concat((A.glossary || []).map(g => ({ href: '#/glossary/' + slug(g[0]), t: g[0], s: 'Glossary', txt: (g[0] + ' ' + g[1]).toLowerCase() })))
       .concat((A.tools || []).map(x => ({ href: '#/tools/' + x.id, t: x.name, s: 'Tool tutorial · ' + ((A.toolCats || []).find(c => c.id === x.cat) || {}).title, txt: (x.name + ' ' + (x.also || '') + ' ' + x.what + ' ' + JSON.stringify(x.cmds || [])).toLowerCase() })))
-      .concat((A.owasp || []).flatMap(L => L.items.map(i => ({ href: '#/owasp/' + L.id, t: i[0] + ' ' + i[1], s: L.title, txt: (i.join(' ') + ' ' + L.title).toLowerCase() }))));
+      .concat((A.owasp || []).flatMap(L => L.items.map(i => ({ href: '#/owasp/' + L.id, t: i[0] + ' ' + i[1], s: L.title, txt: (i.join(' ') + ' ' + L.title).toLowerCase() }))))
+      .concat((A.attacks || []).map(x => ({ href: '#/attacks/' + x.id, t: x.title, s: 'Attack simulation · ' + x.variants.map(v => v.name).join(', '), txt: (x.title + ' ' + x.short + ' ' + x.summary + ' ' + x.intro + ' ' + x.variants.map(v => v.name + ' ' + v.blurb).join(' ') + ' attack simulator simulation animation').toLowerCase() })));
   }
   function openSearch() { pop.hidden = false; inp.value = ''; doSearch(); inp.focus(); }
   function closeSearch() { pop.hidden = true; }

@@ -3,6 +3,7 @@
 A beginner-friendly security learning site laid out like a route map. Plain HTML/CSS/JS, no build step, works on GitHub Pages.
 
 - **98 lessons ("stations") on 6 routes:** CEH path (41, starting with networking basics), Cloud security (10, AWS and Azure from zero), SOC L1 analyst (16), Junior VAPT (12), AI security (9) and **CTF practice (10)**
+- **Attack simulator (new in round 5):** 11 animated attacks in 22 versions on a pretend company network, across IoT devices, PCs, servers, web apps and APIs, cloud, mobile phones, Wi-Fi and people: DDoS (SYN flood, amplification, HTTP flood), an IoT botnet, phishing to fake invoice, SQL injection, stored XSS, command injection, broken access control (IDOR, hidden admin page, mass assignment), privilege escalation (Linux and Windows), ransomware, cloud attacks (SSRF to the metadata service, a key leaked on GitHub), a fake app on a phone, man-in-the-middle (ARP spoofing, evil twin Wi-Fi) and password attacks (brute force, spraying, credential stuffing). Each one plays step by step, shows the email, code, request or phone screen in a close-up, shows what defenders see in the logs, and lets you switch defences on to see which ones block it, which only spot it and which popular ideas don't help
 - **65 interactive labs:** packet journeys, subnetting, routing and ACL labs, an alert triage shift, a CVSS calculator, a root-the-box terminal, a prompt-injection lab, an S3 bucket lab, an IAM policy simulator, a practice CTF room, a mini CTF with a decoder and more
 - **Mock interviews with a Gemini AI interviewer** (free with your own Google key): build an interview for a role, company type, level or a real job post, a "this week's news" round, an AI coach summary and questions read aloud. An offline coach (6 interviews, 90 questions) works with no key at all
 - **News page:** headlines, newly exploited vulnerabilities (CISA KEV), trending security projects, CTFs and events, plus a Gemini briefing of this week's trends and "✨ Explain simply" on every headline
@@ -22,7 +23,7 @@ Tip: `.nojekyll` is a hidden file. If your file browser hides it, that's fine; t
 ## Updating later
 
 - Only lesson text changed → upload the changed files in `js/content/`.
-- `index.html` or `css/style.css` changed, or a new file appeared (like `js/content/ctf.js` and `js/widgets-ctf.js` in round 4) → upload everything again.
+- `index.html` or `css/style.css` changed, or a new file appeared (like `js/content/ctf.js` and `js/widgets-ctf.js` in round 4, or `js/page-attacks.js`, `js/content/attacks.js` and `js/content/attacks-2.js` in round 5) → upload everything again.
 - If `.github/workflows/update-news.yml` changed → open that file in the repo, click the ✏️ pencil, replace its text with the new one and commit.
 
 ## Connect Gemini (free AI for interviews, news and chat)
@@ -71,6 +72,14 @@ GitHub pauses scheduled robots after 60 days without commits in the repo. If the
 
 Ten lessons for complete beginners: what a CTF (Capture The Flag) is, which platform to start with (TryHackMe, Hack The Box, picoCTF, OverTheWire, CyberDefenders and others), how to set up the account safely, AttackBox vs OpenVPN, how a room works, a step-by-step method, Jeopardy puzzles, blue-team (SOC) challenges, what to do when stuck, and a 30-day plan with honest CV lines. It has a pretend room and a mini CTF that run offline in the browser.
 
+## Attack simulator
+
+Open **Attacks** in the top menu (or `#/attacks`). Pick an attack on the "Where attacks land" map or from the cards, press **▶ Play** (or **Next step** to go at your own pace), then switch on defences and run it again. The result card says which step a defence stopped it at, what only spotted it, and what didn't help. Every page also has the short forms explained, real incidents, MITRE ATT&CK and OWASP labels, a ready interview answer and links to the matching lessons. Lessons link back with a "Watch it happen" strip, and the chat assistant answers "show me how ransomware happens".
+
+Everything is made up and safe: the company is "Kestrel", addresses use documentation and private ranges (192.0.2.x, 198.51.100.x, 203.0.113.x, 192.168.x.x) and `.example` domains, and the cloud keys are AWS's own published example keys. The commands and payloads only show the idea; they are not working attack recipes.
+
+To add an attack, copy one `A.attacks.push({...})` block in `js/content/attacks-2.js`: `nodes` (positions on a 960 × 540 stage, with optional `m: [x, y]` for the phone layout on a 420 × 700 stage), `steps` with `flows` (`'from>via>to'`, label, kind), `defs` (defences with `fx` effects: `stop`, `detect`, `slow` or `none` at a step) and `end` text. Area boxes grow to fit the nodes inside them, and arrow labels find a free spot by themselves.
+
 ## Where things live
 
 | File | What's inside |
@@ -90,6 +99,8 @@ Ten lessons for complete beginners: what a CTF (Capture The Flag) is, which plat
 | `js/content/glossary.js` | Glossary A-Z: `[term, definition, lessonId, 'aliases']` |
 | `js/content/tracks.js` | Routes and future track ideas (DFIR, threat hunting, AD, GRC, AppSec) |
 | `js/widgets*.js` | Interactive labs (core, networking, SOC, VAPT, AI, cloud, CTF) |
+| `js/content/attacks.js`, `attacks-2.js` | Attack simulations (DDoS, IoT, phishing, injection, access control in the first file; privilege escalation, ransomware, cloud, mobile, MITM, passwords in the second) and the short-form decoder |
+| `js/page-attacks.js` | Attack simulator: gallery, the animation engine, defences, logs, close-ups and results |
 | `js/page-tools.js`, `page-owasp.js`, `page-news.js` | Tools, OWASP and News pages (the News page also holds the Gemini briefing and "Explain") |
 | `js/interview.js` | Mock interviews: interview builder, AI interviewer, offline answer checker, coach summary, read aloud |
 | `js/ai-keys.js` | Shared AI settings (Gemini or Claude, model, visitor keys), Gemini Auto and the Gemini API calls |
@@ -111,4 +122,4 @@ Create `js/content/<track>.js` with `ATLAS.section({ track: '<track>', ... })`, 
 
 ## Saved in the browser
 
-Progress is saved in localStorage (`ceh-atlas-v1`). Use **Tracks → Download backup** before clearing the browser. Other keys: `ceh-atlas-theme`, `ceh-atlas-portbest`, `ceh-atlas-shift`, `ceh-atlas-webcheck`, `ceh-atlas-chatmode`, `ceh-atlas-owasp`, `ceh-atlas-iv` (interview settings and recently asked questions), `ceh-atlas-news` (news cache and the last briefing), `ceh-atlas-news-x` (saved "Explain simply" answers), `ceh-atlas-ctf` (CTF checklist and mini CTF score), `ceh-atlas-ai` (chosen model, plus the Claude `key` and Gemini `gkey` only if "Remember" is ticked) and `ceh-atlas-ai-gx` (Gemini models whose free limit ran out today). Without "Remember", keys live in sessionStorage and disappear when the tab closes.
+Progress is saved in localStorage (`ceh-atlas-v1`). Use **Tracks → Download backup** before clearing the browser. Other keys: `ceh-atlas-theme`, `ceh-atlas-portbest`, `ceh-atlas-shift`, `ceh-atlas-webcheck`, `ceh-atlas-chatmode`, `ceh-atlas-owasp`, `ceh-atlas-iv` (interview settings and recently asked questions), `ceh-atlas-news` (news cache and the last briefing), `ceh-atlas-news-x` (saved "Explain simply" answers), `ceh-atlas-ctf` (CTF checklist and mini CTF score), `ceh-atlas-sims` (attack simulator record: watched, stopped, spotted; included in the backup), `ceh-atlas-ai` (chosen model, plus the Claude `key` and Gemini `gkey` only if "Remember" is ticked) and `ceh-atlas-ai-gx` (Gemini models whose free limit ran out today). Without "Remember", keys live in sessionStorage and disappear when the tab closes.
